@@ -29,8 +29,7 @@ function getDuimaGroup(lastNum) {
         duimaSet.add(DUIMA_PAIRS[d]);
     }
     const duimaGroup = Array.from(duimaSet).sort().join('');
-    const allDigits = new Set('0123456789');
-    const remainingGroup = Array.from(allDigits - duimaSet).sort().join('');
+    const remainingGroup = '0123456789'.split('').filter(d => !duimaSet.has(d)).join('');
     return { duimaGroup, remainingGroup };
 }
 

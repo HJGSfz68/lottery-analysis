@@ -25,5 +25,8 @@ Thumbs.db
 # WorkBuddy
 .workbuddy/
 
+# Agent memory
+.monkeycode/
+
 # Logs
 *.log

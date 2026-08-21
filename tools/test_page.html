@@ -15,7 +15,7 @@
             log.innerHTML += '<p>' + msg + '</p>';
         }
 
-        let LotteryData = { pl3: [], '3d': [] };
+        let LotteryData = { '3d': [] };
 
         addLog('Starting fetch...');
         const start = Date.now();
@@ -34,19 +34,14 @@
                         num1: num[0] || '0',
                         num2: num[1] || '0',
                         num3: num[2] || '0',
-                        type: item.type,
+                        type: '3d',
                         sum: parseInt(num[0] || 0) + parseInt(num[1] || 0) + parseInt(num[2] || 0),
                         date: item.date || ''
                     };
-                    if (item.type === 'pl3' || item.type === '排列三') {
-                        LotteryData.pl3.push(record);
-                    } else {
-                        LotteryData['3d'].push(record);
-                    }
+                    LotteryData['3d'].push(record);
                 });
                 addLog('3d count: ' + LotteryData['3d'].length);
-                addLog('pl3 count: ' + LotteryData.pl3.length);
-                status.textContent = 'Done! 3d: ' + LotteryData['3d'].length + ', pl3: ' + LotteryData.pl3.length;
+                status.textContent = 'Done! 3d: ' + LotteryData['3d'].length;
             })
             .catch(err => {
                 addLog('Error: ' + err.message);

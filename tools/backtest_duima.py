@@ -212,12 +212,11 @@ def check_stability(data, periods=30):
     return correct_rate, is_stable, correct_count, total
 
 
-def get_stability_warning(data_3d, data_pl3, periods=30):
+def get_stability_warning(data_3d, periods=30):
     """
     获取稳定度警告信息
     """
     duima_rate, duima_stable, duima_correct, duima_total = check_stability(data_3d, periods)
-    # ... similar for pl3
 
     warnings = []
 
@@ -344,28 +343,24 @@ def backtest_detail(data, name, periods=20, method='duima'):
 
 if __name__ == '__main__':
     # 读取数据
-    with open('c:/Users/zhao/WorkBuddy/Claw/data/all_history.json', 'r', encoding='utf-8') as f:
+    with open('data/all_history.json', 'r', encoding='utf-8') as f:
         data = json.load(f)
 
     # 分离并排序（降序，最新在前）
     data_3d = sorted([d for d in data if d['type'] == '3d'], key=lambda x: x['period'], reverse=True)
-    data_pl3 = sorted([d for d in data if d['type'] == 'pl3'], key=lambda x: x['period'], reverse=True)
 
     print(f"\n数据概览:")
     print(f"3D: {len(data_3d)}条, 最新期号 {data_3d[0]['period']}")
-    print(f"排列三: {len(data_pl3)}条, 最新期号 {data_pl3[0]['period']}")
 
     # =========================================
     # 1. 单独回测100期
     # =========================================
     backtest_both(data_3d, '3D', 100)
-    backtest_both(data_pl3, '排列三', 100)
 
     # =========================================
     # 2. 组合回测100期（两种方法都正确才算正确）
     # =========================================
     backtest_combined(data_3d, '3D', 100)
-    backtest_combined(data_pl3, '排列三', 100)
 
     # =========================================
     # 3. 稳定度检查（最近30期）
@@ -375,7 +370,7 @@ if __name__ == '__main__':
     print(f"  标准：两种方法都正确的比例 >=85% 视为稳定")
     print(f"{'='*60}")
 
-    for name, history in [('3D', data_3d), ('排列三', data_pl3)]:
+    for name, history in [('3D', data_3d)]:
         rate, is_stable, correct, total = check_stability(history, 30)
 
         print(f"\n【{name}】")
@@ -390,6 +385,4 @@ if __name__ == '__main__':
     # 4. 详细回测20期
     # =========================================
     backtest_detail(data_3d, '3D', 20, 'duima')
-    backtest_detail(data_pl3, '排列三', 20, 'duima')
     backtest_detail(data_3d, '3D', 20, 'sum_tail')
-    backtest_detail(data_pl3, '排列三', 20, 'sum_tail')

@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>彩票预测系统 V7.0</title>
-    <link rel="stylesheet" href="css/style.css">
+    <title>福彩3D 预测系统</title>
+    <link rel="stylesheet" href="css/style.css?v=202608212">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>🎯 彩票预测系统 V7.0</h1>
-            <p>基于历史数据分析的智能预测</p>
-            <div style="display:flex;align-items:center;gap:16px;margin-top:8px;font-size:0.85rem;">
+            <h1>🎯 福彩3D 预测系统</h1>
+            <p>基于历史数据统计分析的智能预测</p>
+            <div class="header-actions" style="display:flex;align-items:center;gap:16px;margin-top:8px;font-size:0.85rem;">
                 <span id="updateTime" style="color:var(--accent-1);">🕐 加载中...</span>
                 <button onclick="refreshData()" style="background:var(--accent-1);color:white;border:none;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:0.8rem;">🔄 刷新数据</button>
             </div>
@@ -21,20 +21,24 @@
         <div class="tabs">
             <button class="tab-btn active" data-tab="predict">📊 预测分析</button>
             <button class="tab-btn" data-tab="history">📜 历史查询</button>
-            <button class="tab-btn" data-tab="trend">📈 走势分析</button>
-            <button class="tab-btn" data-tab="tools">🛠️ 工具箱</button>
-            <button class="tab-btn" data-tab="import">📥 数据导入</button>
         </div>
 
         <!-- 预测分析 -->
         <div id="predict" class="tab-content active">
-            <!-- 彩票类型选择 -->
-            <div class="lottery-selector">
-                <button class="lottery-btn active" data-type="pl3" onclick="switchType('pl3')">🏆 排列三</button>
-                <button class="lottery-btn" data-type="3d" onclick="switchType('3d')">🎲 福彩3D</button>
+            <!-- 10组推荐号码 -->
+            <div class="card top10-card">
+                <div class="card-title">
+                    <span class="icon">🎯</span>
+                    10组推荐号码
+                    <span id="top10-issue" style="font-size:0.85rem;margin-left:auto;font-weight:normal;color:var(--accent-1);"></span>
+                </div>
+                <div class="top10-grid" id="top10Grid">
+                    <!-- 动态填充 -->
+                </div>
+                <p id="top10-desc" style="text-align:center;margin-top:12px;color:var(--text-muted);font-size:0.85rem;">-</p>
             </div>
 
-            <div class="main-grid">
+            <div class="main-grid" style="margin-top:24px;">
                 <!-- 左侧：预测结果 -->
                 <div id="predictionResult">
                     <!-- 动态填充 -->
@@ -47,6 +51,81 @@
                     </div>
                     <div class="miss-grid" id="missGrid">
                         <!-- 动态填充 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 每位置双杀码 -->
+            <div class="card" style="margin-top:24px;">
+                <div class="card-title">
+                    <span class="icon">⛔</span>
+                    每位置双杀码
+                    <span id="kill2-stability" style="font-size:0.8rem;margin-left:auto;font-weight:normal;"></span>
+                </div>
+                <div class="kill2-issue" id="kill2-issue">预测期：-</div>
+                <div class="kill2-visual">
+                    <div class="kill2-item">
+                        <div class="label">百位杀码</div>
+                        <div class="num-ball kill2" id="kill2-bai">-</div>
+                        <div class="num-ball kill2 kill2-b" id="kill2-bai-2"></div>
+                        <div class="rate" id="kill2-bai-rate">-</div>
+                    </div>
+                    <div class="kill2-item">
+                        <div class="label">十位杀码</div>
+                        <div class="num-ball kill2" id="kill2-shi">-</div>
+                        <div class="num-ball kill2 kill2-b" id="kill2-shi-2"></div>
+                        <div class="rate" id="kill2-shi-rate">-</div>
+                    </div>
+                    <div class="kill2-item">
+                        <div class="label">个位杀码</div>
+                        <div class="num-ball kill2" id="kill2-ge">-</div>
+                        <div class="num-ball kill2 kill2-b" id="kill2-ge-2"></div>
+                        <div class="rate" id="kill2-ge-rate">-</div>
+                    </div>
+                </div>
+                <p id="kill2-method" style="text-align:center;margin-top:12px;color:var(--text-muted);font-size:0.85rem;">-</p>
+
+                <!-- 近100期回测统计 -->
+                <div class="kill2-stats">
+                    <div class="kill2-stat">
+                        <div class="ksv" id="kill2-bai-100">-</div>
+                        <div class="ksl">百位(100期)</div>
+                    </div>
+                    <div class="kill2-stat">
+                        <div class="ksv" id="kill2-shi-100">-</div>
+                        <div class="ksl">十位(100期)</div>
+                    </div>
+                    <div class="kill2-stat">
+                        <div class="ksv" id="kill2-ge-100">-</div>
+                        <div class="ksl">个位(100期)</div>
+                    </div>
+                    <div class="kill2-stat" style="border-top:3px solid var(--accent-3);">
+                        <div class="ksv" style="color:var(--accent-3);" id="kill2-all-100">-</div>
+                        <div class="ksl">6杀全中(100期)</div>
+                    </div>
+                </div>
+
+                <!-- 回测明细 -->
+                <div style="margin-top:16px;">
+                    <div class="detail-toggle" onclick="toggleKill2Detail()">📋 近100期回测明细 <span id="kill2-toggle-arrow">▾</span></div>
+                    <div class="kill2-table-wrap" id="kill2-detail" style="display:none;">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>期号</th>
+                                    <th>日期</th>
+                                    <th>开奖</th>
+                                    <th>百杀K1</th>
+                                    <th>百杀K2</th>
+                                    <th>十杀K1</th>
+                                    <th>十杀K2</th>
+                                    <th>个杀K1</th>
+                                    <th>个杀K2</th>
+                                    <th>全中</th>
+                                </tr>
+                            </thead>
+                            <tbody id="kill2-detail-body"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -152,11 +231,6 @@
                 </div>
                 <div class="search-box">
                     <input type="text" class="search-input" id="searchInput" placeholder="搜索期号..." oninput="searchHistory()">
-                    <select class="filter-select" id="historyTypeFilter" onchange="searchHistory()">
-                        <option value="all">全部类型</option>
-                        <option value="pl3">排列三</option>
-                        <option value="3d">3D</option>
-                    </select>
                 </div>
                 <div class="table-wrapper">
                     <table class="history-table">
@@ -178,99 +252,19 @@
             </div>
         </div>
 
-        <!-- 走势分析 -->
-        <div id="trend" class="tab-content">
-            <div class="card">
-                <div class="card-title">
-                    <span class="icon">📈</span> 号码走势
-                </div>
-                <div class="stats-grid">
-                    <div class="stat-card">
-                        <div class="value" id="stat-total">0</div>
-                        <div class="label">总期数</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="value" id="stat-odd">0</div>
-                        <div class="label">奇数比例</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="value" id="stat-big">0</div>
-                        <div class="label">大数比例</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="value" id="stat-repeat">0</div>
-                        <div class="label">重复概率</div>
-                    </div>
-                </div>
-                <div class="chart-container" id="trendChart">
-                    <!-- 动态填充 -->
-                </div>
-            </div>
-        </div>
-
-        <!-- 工具箱 -->
-        <div id="tools" class="tab-content">
-            <div class="card">
-                <div class="card-title">
-                    <span class="icon">🛠️</span> 快捷工具
-                </div>
-                <div class="quick-tools">
-                    <button class="tool-btn" onclick="showCompareTool()">
-                        <div class="icon">⚖️</div>
-                        <div class="label">比较工具</div>
-                    </button>
-                    <button class="tool-btn" onclick="showMissAnalysis()">
-                        <div class="icon">📊</div>
-                        <div class="label">遗漏分析</div>
-                    </button>
-                    <button class="tool-btn" onclick="showSumDistribution()">
-                        <div class="icon">📈</div>
-                        <div class="label">和值分布</div>
-                    </button>
-                </div>
-                <div class="compare-tool" id="compareTool" style="display:none;">
-                    <div class="compare-inputs">
-                        <input type="text" class="search-input" id="compareInput1" placeholder="第一组号码（如：123）" maxlength="3">
-                        <input type="text" class="search-input" id="compareInput2" placeholder="第二组号码（如：456）" maxlength="3">
-                        <button class="btn" onclick="compareNumbers()">比较</button>
-                    </div>
-                    <div class="compare-result" id="compareResult"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 数据导入 -->
-        <div id="import" class="tab-content">
-            <div class="card">
-                <div class="card-title">
-                    <span class="icon">📥</span> 数据导入
-                </div>
-                <div class="import-zone" onclick="document.getElementById('fileInput').click()">
-                    <div class="icon">📁</div>
-                    <p>点击或拖拽文件到此处导入数据</p>
-                    <p style="font-size:0.85rem;margin-top:8px;color:var(--text-muted);">支持 JSON、TXT、CSV 格式</p>
-                </div>
-                <input type="file" id="fileInput" style="display:none;" accept=".json,.txt,.csv" onchange="handleFileImport(event)">
-                <div style="margin-top:20px;">
-                    <h4 style="margin-bottom:12px;">手动输入</h4>
-                    <textarea id="manualInput" class="search-input" rows="5" placeholder="每行一个号码，格式：期号,号码,类型,日期&#10;例如：25001,123,pl3,2025-01-01"></textarea>
-                    <button class="btn" style="margin-top:12px;" onclick="importManualData()">导入数据</button>
-                </div>
-            </div>
-        </div>
-
         <div class="update-info">
             <p>数据来源：本地缓存 + 服务器历史数据</p>
         </div>
     </div>
 
     <!-- 加载JS模块 -->
-    <script src="js/data.js"></script>
-    <script src="js/predict.js"></script>
-    <script src="js/fenjie.js"></script>
-    <script src="js/duan334.js"></script>
-    <script src="js/backtest.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/data.js?v=202608212"></script>
+    <script src="js/predict.js?v=202608212"></script>
+    <script src="js/fenjie.js?v=202608212"></script>
+    <script src="js/duan334.js?v=202608212"></script>
+    <script src="js/kill.js?v=202608212"></script>
+    <script src="js/backtest.js?v=202608212"></script>
+    <script src="js/ui.js?v=202608212"></script>
+    <script src="js/app.js?v=202608212"></script>
 </body>
 </html>

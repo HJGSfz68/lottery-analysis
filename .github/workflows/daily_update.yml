@@ -2,8 +2,8 @@ name: Daily Lottery Update
 
 on:
   schedule:
-    # 每天23:00 UTC = 次日07:00北京时间
-    - cron: '0 15 * * *'
+    # 每天 UTC 16:00 = 北京时间 24:00（次日 00:00）拉取最新开奖数据
+    - cron: '0 16 * * *'
   workflow_dispatch:
     # 支持手动触发
 
@@ -23,30 +23,25 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pandas requests
+          pip install requests
 
       - name: Run daily update
-        run: python update_all.py
+        run: python tools/auto_fetch.py --once
 
       - name: Commit and push changes
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_ACTOR: ${{ github.actor }}
         run: |
           git config --local user.name "GitHub Actions Bot"
           git config --local user.email "actions@github.com"
 
-          # 添加所有更改
-          git add -A
+          # 添加数据变更（根目录数据源 + public 部署副本）
+          git add data/all_history.json data/3d_history.csv public/data/all_history.json
 
           # 检查是否有更改
           if git diff --staged --quiet; then
             echo "No changes to commit"
           else
-            # 提交更改
             git commit -m "Auto update: $(date +'%Y-%m-%d %H:%M:%S')"
-
-            # 推送到GitHub
             git push
           fi

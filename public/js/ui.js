@@ -10,8 +10,6 @@ function switchTab(tabName) {
 
     if (tabName === 'history') {
         renderHistoryTable();
-    } else if (tabName === 'trend') {
-        updateTrendCharts();
     }
 }
 
@@ -23,7 +21,6 @@ function switchType(type) {
 
     const result = doPrediction(type);
     updatePredictionUI(result, type);
-    updateTrendCharts();
 }
 
 // ==================== 预测结果UI更新 ====================
@@ -32,7 +29,7 @@ function updatePredictionUI(result, type) {
         document.getElementById('predictionResult').innerHTML = `
             <div class="empty-state">
                 <div class="icon">📊</div>
-                <p>暂无${type === 'pl3' ? '排列三' : '3D'}历史数据</p>
+                <p>暂无3D历史数据</p>
                 <p style="font-size:0.9rem;margin-top:8px;">请先导入历史数据</p>
             </div>
         `;
@@ -117,6 +114,169 @@ function updatePredictionUI(result, type) {
 
     // 更新组合分解
     updateCombinedVisual(duimaHistory);
+
+    // 更新每位置双杀码
+    updateKill2Visual(duimaHistory);
+
+    // 更新10组推荐号码
+    updateTop10UI(duimaHistory);
+}
+
+// ==================== 10组推荐号码UI更新 ====================
+function updateTop10UI(history) {
+    const grid = document.getElementById('top10Grid');
+    const issueEl = document.getElementById('top10-issue');
+    const descEl = document.getElementById('top10-desc');
+
+    if (!history || history.length < 10) {
+        grid.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px;">暂无足够历史数据</p>';
+        issueEl.textContent = '';
+        descEl.textContent = '-';
+        return;
+    }
+
+    const picks = generateTop10(history);
+    issueEl.textContent = '预测期：' + (nextPeriod(history) || '-');
+
+    grid.innerHTML = picks.map((p, i) => `
+        <div class="top10-item">
+            <div class="top10-no">${i + 1}</div>
+            <div class="top10-num">${p.num.split('').join(' ')}</div>
+            <div class="top10-sum">和值 ${p.sum} · ${p.reasons ? p.reasons.join('/') : ''}</div>
+        </div>
+    `).join('');
+
+    descEl.textContent = `按金银胆、位置频率、和值、334断组、对码分解、和值尾分解等规则综合评分排序，并排除杀码数字`;
+}
+
+// ==================== 每位置双杀码UI更新 ====================
+function updateKill2Visual(history) {
+    if (history.length < 30) {
+        document.getElementById('kill2-bai').textContent = '-';
+        document.getElementById('kill2-shi').textContent = '-';
+        document.getElementById('kill2-ge').textContent = '-';
+        document.getElementById('kill2-bai-2').textContent = '';
+        document.getElementById('kill2-shi-2').textContent = '';
+        document.getElementById('kill2-ge-2').textContent = '';
+        document.getElementById('kill2-bai-rate').textContent = '';
+        document.getElementById('kill2-shi-rate').textContent = '';
+        document.getElementById('kill2-ge-rate').textContent = '';
+        document.getElementById('kill2-method').textContent = '-';
+        document.getElementById('kill2-stability').textContent = '';
+        return;
+    }
+
+    const dual = computeDualKills(history);
+    const backtest = backtestKill2(history, 30);
+    const backtest1 = backtestKill1(history, 30);
+    const detail = backtestKill2Detail(history, 100);
+    const dualBt = backtestDualKills(history, 100);
+
+    document.getElementById('kill2-issue').textContent = '预测期：' + (nextPeriod(history) || '-');
+
+    if (dual) {
+        document.getElementById('kill2-bai').textContent = dual.k1.bai;
+        document.getElementById('kill2-shi').textContent = dual.k1.shi;
+        document.getElementById('kill2-ge').textContent = dual.k1.ge;
+        document.getElementById('kill2-bai-2').textContent = 'kill2 ' + dual.k2.bai;
+        document.getElementById('kill2-shi-2').textContent = 'kill2 ' + dual.k2.shi;
+        document.getElementById('kill2-ge-2').textContent = 'kill2 ' + dual.k2.ge;
+    } else {
+        const kills = computeKill2(history[0].num1 + history[0].num2 + history[0].num3);
+        if (kills) {
+            document.getElementById('kill2-bai').textContent = kills.bai;
+            document.getElementById('kill2-shi').textContent = kills.shi;
+            document.getElementById('kill2-ge').textContent = kills.ge;
+        }
+        document.getElementById('kill2-bai-2').textContent = '';
+        document.getElementById('kill2-shi-2').textContent = '';
+        document.getElementById('kill2-ge-2').textContent = '';
+    }
+
+    if (backtest.total > 0) {
+        document.getElementById('kill2-bai-rate').textContent =
+            'K1 ' + backtest1.bai + '% · K2 ' + backtest.bai + '%';
+        document.getElementById('kill2-shi-rate').textContent =
+            'K1 ' + backtest1.shi + '% · K2 ' + backtest.shi + '%';
+        document.getElementById('kill2-ge-rate').textContent =
+            'K1 ' + backtest1.ge + '% · K2 ' + backtest.ge + '%';
+    }
+
+    // 近100期统计
+    document.getElementById('kill2-bai-100').textContent = dualBt.total ? dualBt.bai + '%' : '-';
+    document.getElementById('kill2-shi-100').textContent = dualBt.total ? dualBt.shi + '%' : '-';
+    document.getElementById('kill2-ge-100').textContent = dualBt.total ? dualBt.ge + '%' : '-';
+    document.getElementById('kill2-all-100').textContent = dualBt.total ? dualBt.rate + '%' : '-';
+
+    const stabilityEl = document.getElementById('kill2-stability');
+    if (backtest.total > 0) {
+        const dualAvg = dualBt.total ? (dualBt.bai + dualBt.shi + dualBt.ge) / 3 : 0;
+        if (dualAvg >= 80) {
+            stabilityEl.innerHTML = `<span style="color:var(--success);">[OK] 100期组合位率 ${Math.round(dualAvg)}%</span>`;
+        } else {
+            stabilityEl.innerHTML = `<span style="color:var(--warning);">[WARN] 100期组合位率 ${Math.round(dualAvg)}%</span>`;
+        }
+    } else {
+        stabilityEl.textContent = '';
+    }
+
+    document.getElementById('kill2-method').textContent =
+        `K1=V8决策树(和值尾×跨度30节点最冷码) · K2公式: 百=(b-跨度+9)%10 · 十=(s-中位数+5)%10 · 个=(g²+|b-g|)%10`;
+
+    // 渲染回测明细表
+    renderKill2DetailTable(detail);
+}
+
+// 渲染 kill2 回测明细表（含 kill1 决策树双杀码）
+function renderKill2DetailTable(detail) {
+    const tbody = document.getElementById('kill2-detail-body');
+    if (!detail || detail.rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10">暂无数据</td></tr>';
+        return;
+    }
+
+    const history = window.LotteryData && LotteryData['3d'] ? LotteryData['3d'] : [];
+
+    tbody.innerHTML = detail.rows.map((r, idx) => {
+        // rows 顺序与 history 索引一致（idx 对应 history[idx]），用 idx+1 起构建 kill1
+        const k1h = history.slice(idx + 1);
+        const k1 = k1h.length >= 30 ? computeKill1(k1h) : null;
+        const ck2 = r.kills;
+        const okBai = k1 && parseInt(r.resultNum[0]) !== k1.bai && parseInt(r.resultNum[0]) !== ck2.bai;
+        const okShi = k1 && parseInt(r.resultNum[1]) !== k1.shi && parseInt(r.resultNum[1]) !== ck2.shi;
+        const okGe = k1 && parseInt(r.resultNum[2]) !== k1.ge && parseInt(r.resultNum[2]) !== ck2.ge;
+        const okAll = okBai && okShi && okGe;
+
+        return `
+        <tr>
+            <td>${r.period}</td>
+            <td>${r.date}</td>
+            <td style="color:var(--accent-1);font-weight:bold;">${r.resultNum}</td>
+            <td class="kill-nums ${okBai ? 'ok' : 'bad'}">${k1 ? k1.bai : '-'}</td>
+            <td class="kill-nums ${okBai ? 'ok' : 'bad'}">${ck2.bai}</td>
+            <td class="kill-nums ${okShi ? 'ok' : 'bad'}">${k1 ? k1.shi : '-'}</td>
+            <td class="kill-nums ${okShi ? 'ok' : 'bad'}">${ck2.shi}</td>
+            <td class="kill-nums ${okGe ? 'ok' : 'bad'}">${k1 ? k1.ge : '-'}</td>
+            <td class="kill-nums ${okGe ? 'ok' : 'bad'}">${ck2.ge}</td>
+            <td class="${okAll ? 'all-ok' : 'all-bad'}">${okAll ? '✅' : '❌'}</td>
+        </tr>
+        `;
+    }).join('');
+}
+
+// 切换回测明细显隐
+function toggleKill2Detail() {
+    const detail = document.getElementById('kill2-detail');
+    const toggle = document.querySelector('.detail-toggle');
+    const isHidden = detail.style.display === 'none';
+    detail.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) {
+        toggle.classList.add('open');
+        document.getElementById('kill2-toggle-arrow').textContent = '▴';
+    } else {
+        toggle.classList.remove('open');
+        document.getElementById('kill2-toggle-arrow').textContent = '▾';
+    }
 }
 
 // ==================== 334断组UI更新 ====================
@@ -265,7 +425,7 @@ function updateMissGrid(miss) {
 // ==================== 历史表格 ====================
 function renderHistoryTable(filter = '', typeFilter = 'all') {
     const tbody = document.getElementById('historyTableBody');
-    let history = [...LotteryData.pl3, ...LotteryData['3d']];
+    let history = [...LotteryData['3d']];
 
     if (typeFilter !== 'all') {
         history = history.filter(h => h.type === typeFilter);
@@ -281,7 +441,7 @@ function renderHistoryTable(filter = '', typeFilter = 'all') {
     tbody.innerHTML = history.map(item => `
         <tr>
             <td>${item.period}</td>
-            <td>${item.type === 'pl3' ? '排列三' : '3D'}</td>
+            <td>3D</td>
             <td style="color:var(--accent-1);font-weight:bold;">${item.num1} ${item.num2} ${item.num3}</td>
             <td>${item.sum}</td>
             <td>${item.date}</td>
@@ -292,176 +452,7 @@ function renderHistoryTable(filter = '', typeFilter = 'all') {
 
 function searchHistory() {
     const filter = document.getElementById('searchInput').value;
-    const typeFilter = document.getElementById('historyTypeFilter').value;
-    renderHistoryTable(filter, typeFilter);
-}
-
-// ==================== 走势图表 ====================
-function updateTrendCharts() {
-    const history = LotteryData[currentType];
-    if (history.length === 0) return;
-
-    // 更新统计
-    document.getElementById('stat-total').textContent = history.length;
-
-    let oddCount = 0, bigCount = 0;
-    for (let item of history.slice(0, 50)) {
-        const nums = [parseInt(item.num1), parseInt(item.num2), parseInt(item.num3)];
-        for (let n of nums) {
-            if (n % 2 === 1) oddCount++;
-            if (n >= 5) bigCount++;
-        }
-    }
-
-    const total = Math.min(50, history.length) * 3;
-    document.getElementById('stat-odd').textContent = (oddCount / total * 100).toFixed(1) + '%';
-    document.getElementById('stat-big').textContent = (bigCount / total * 100).toFixed(1) + '%';
-
-    // 和值分布
-    const sumFreq = {};
-    for (let item of history.slice(0, 50)) {
-        sumFreq[item.sum] = (sumFreq[item.sum] || 0) + 1;
-    }
-
-    const maxFreq = Math.max(...Object.values(sumFreq));
-    const chartContainer = document.getElementById('trendChart');
-    chartContainer.innerHTML = Object.entries(sumFreq)
-        .sort((a, b) => a[0] - b[0])
-        .map(([sum, freq]) => {
-            const height = (freq / maxFreq * 180) + 10;
-            const left = (parseInt(sum) / 27 * 100) + '%';
-            return `<div class="chart-bar" style="left:${left};height:${height}px;" title="和值${sum}: ${freq}次"></div>`;
-        }).join('');
-}
-
-// ==================== 工具函数 ====================
-function showCompareTool() {
-    const tool = document.getElementById('compareTool');
-    tool.style.display = tool.style.display === 'none' ? 'block' : 'none';
-}
-
-function compareNumbers() {
-    const num1 = document.getElementById('compareInput1').value.trim();
-    const num2 = document.getElementById('compareInput2').value.trim();
-
-    if (num1.length !== 3 || num2.length !== 3) {
-        document.getElementById('compareResult').innerHTML = '<p style="color:var(--danger);">请输入3位号码</p>';
-        return;
-    }
-
-    const n1 = num1.split('').map(Number);
-    const n2 = num2.split('').map(Number);
-
-    let same = 0;
-    for (let i = 0; i < 3; i++) {
-        if (n1[i] === n2[i]) same++;
-    }
-
-    document.getElementById('compareResult').innerHTML = `
-        <p>号码1: ${num1}</p>
-        <p>号码2: ${num2}</p>
-        <p style="margin-top:12px;">相同位置: ${same}个</p>
-        <p>匹配率: ${(same / 3 * 100).toFixed(0)}%</p>
-    `;
-}
-
-function showMissAnalysis() {
-    alert('遗漏分析功能开发中...');
-}
-
-function showSumDistribution() {
-    alert('和值分布功能开发中...');
-}
-
-// ==================== 数据导入 ====================
-function handleFileImport(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        try {
-            const content = e.target.result;
-            parseAndImport(content, file.name);
-        } catch (err) {
-            alert('文件解析失败');
-        }
-    };
-    reader.readAsText(file);
-}
-
-function parseAndImport(content, filename) {
-    let imported = 0;
-
-    try {
-        // 尝试JSON格式
-        if (filename.endsWith('.json')) {
-            const data = JSON.parse(content);
-            if (Array.isArray(data)) {
-                data.forEach(item => {
-                    if (item.period && item.number && item.type) {
-                        const num = item.number;
-                        const record = {
-                            period: item.period,
-                            num1: num[0], num2: num[1], num3: num[2],
-                            type: item.type,
-                            sum: parseInt(num[0]) + parseInt(num[1]) + parseInt(num[2]),
-                            date: item.date || ''
-                        };
-                        if (!LotteryData[record.type === 'pl3' ? 'pl3' : '3d'].some(p => p.period === record.period)) {
-                            LotteryData[record.type === 'pl3' ? 'pl3' : '3d'].push(record);
-                            imported++;
-                        }
-                    }
-                });
-            }
-        } else {
-            // 文本格式
-            const lines = content.split('\n');
-            lines.forEach(line => {
-                line = line.trim();
-                if (!line) return;
-
-                const parts = line.split(/[,\s]+/);
-                if (parts.length >= 3) {
-                    const record = {
-                        period: parts[0],
-                        num1: parts[1][0] || '0',
-                        num2: parts[1][1] || '0',
-                        num3: parts[1][2] || '0',
-                        type: parts[2] || 'pl3',
-                        sum: parseInt(parts[1][0] || 0) + parseInt(parts[1][1] || 0) + parseInt(parts[1][2] || 0),
-                        date: parts[3] || ''
-                    };
-                    const typeKey = record.type === 'pl3' ? 'pl3' : '3d';
-                    if (!LotteryData[typeKey].some(p => p.period === record.period)) {
-                        LotteryData[typeKey].push(record);
-                        imported++;
-                    }
-                }
-            });
-        }
-
-        saveHistory();
-        alert(`成功导入 ${imported} 条数据`);
-
-        // 更新UI
-        const result = doPrediction(currentType);
-        updatePredictionUI(result, currentType);
-
-    } catch (err) {
-        alert('导入失败: ' + err.message);
-    }
-}
-
-function importManualData() {
-    const content = document.getElementById('manualInput').value;
-    if (!content.trim()) {
-        alert('请输入数据');
-        return;
-    }
-
-    parseAndImport(content, 'manual.txt');
+    renderHistoryTable(filter, 'all');
 }
 
 function addToFavorite(period) {
@@ -480,15 +471,11 @@ window.updateDuanVisual = updateDuanVisual;
 window.updateDuimaVisual = updateDuimaVisual;
 window.updateSumTailVisual = updateSumTailVisual;
 window.updateCombinedVisual = updateCombinedVisual;
+window.updateKill2Visual = updateKill2Visual;
+window.renderKill2DetailTable = renderKill2DetailTable;
+window.toggleKill2Detail = toggleKill2Detail;
 window.updateMissGrid = updateMissGrid;
 window.renderHistoryTable = renderHistoryTable;
 window.searchHistory = searchHistory;
-window.updateTrendCharts = updateTrendCharts;
-window.showCompareTool = showCompareTool;
-window.compareNumbers = compareNumbers;
-window.showMissAnalysis = showMissAnalysis;
-window.showSumDistribution = showSumDistribution;
-window.handleFileImport = handleFileImport;
-window.parseAndImport = parseAndImport;
-window.importManualData = importManualData;
+window.updateTop10UI = updateTop10UI;
 window.addToFavorite = addToFavorite;

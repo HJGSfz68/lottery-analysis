@@ -2,7 +2,6 @@
 // 负责数据加载、存储和管理
 
 let LotteryData = {
-    pl3: [],  // 排列三历史
     '3d': []  // 3D历史
 };
 let favorites = [];
@@ -27,13 +26,23 @@ function saveHistory() {
 }
 
 // 从服务器加载完整历史数据
+// 优先请求 Cloudflare Pages Functions 的 /api/data（定时任务实时更新，无缓存），
+// 失败时回退到静态文件 data/all_history.json（本地/预览环境）。
 function loadServerData() {
-    return fetch('data/all_history.json')
-        .then(r => r.json())
+    const fetchApi = fetch('api/data', { cache: 'no-store' })
+        .then(r => {
+            if (!r.ok) throw new Error('api not ready');
+            return r.json();
+        })
+        .then(data => data.length > 0 ? data : Promise.reject(new Error('api empty')));
+
+    const fetchStatic = () => fetch('data/all_history.json', { cache: 'no-store' })
+        .then(r => r.json());
+
+    return fetchApi.catch(fetchStatic)
         .then(data => {
             if (data.length > 0) {
                 // 先清空现有数据，用服务器数据完全替换
-                LotteryData.pl3 = [];
                 LotteryData['3d'] = [];
 
                 data.forEach(item => {
@@ -43,18 +52,13 @@ function loadServerData() {
                         num1: num[0] || '0',
                         num2: num[1] || '0',
                         num3: num[2] || '0',
-                        type: item.type,
+                        type: '3d',
                         sum: parseInt(num[0] || 0) + parseInt(num[1] || 0) + parseInt(num[2] || 0),
                         date: item.date || ''
                     };
-                    if (item.type === 'pl3' || item.type === '排列三') {
-                        LotteryData.pl3.push(record);
-                    } else {
-                        LotteryData['3d'].push(record);
-                    }
+                    LotteryData['3d'].push(record);
                 });
                 // 按期号排序
-                LotteryData.pl3.sort((a, b) => b.period.localeCompare(a.period));
                 LotteryData['3d'].sort((a, b) => b.period.localeCompare(a.period));
                 // 保存到localStorage
                 saveHistory();
@@ -78,7 +82,6 @@ function refreshData() {
         if (hasNewData) {
             const result = doPrediction(currentType);
             updatePredictionUI(result, currentType);
-            updateTrendCharts();
         }
     });
 }

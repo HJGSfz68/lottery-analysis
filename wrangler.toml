@@ -1,0 +1,16 @@
+name = "fc3d-predictor"
+compatibility_date = "2026-08-21"
+
+[pages]
+build_command = "echo 'static site'"
+build_output_dir = "public"
+
+# Cloudflare Pages Functions 定时触发器：每天北京时间00:00（UTC 16:00）拉取开奖数据
+# 注意：需要先在 Dashboard 创建 KV namespace 并把 ID 填入下方
+[[kv_namespaces]]
+binding = "FC3D_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Cron 定时触发器（UTC 16:00 = 中国时间 00:00）
+[triggers]
+crons = ["0 16 * * *"]

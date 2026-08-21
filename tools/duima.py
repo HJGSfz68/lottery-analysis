@@ -557,10 +557,9 @@ def main():
     """主函数：显示对码法与和值尾四六分解分析结果"""
     import json
 
-    with open('c:/Users/zhao/WorkBuddy/Claw/data/all_history.json', 'r', encoding='utf-8') as f:
+    with open('data/all_history.json', 'r', encoding='utf-8') as f:
         data = json.load(f)
 
-    data_pl3 = sorted([d for d in data if d['type'] == 'pl3'], key=lambda x: x['period'], reverse=True)
     data_3d = sorted([d for d in data if d['type'] == '3d'], key=lambda x: x['period'], reverse=True)
 
     print("=" * 60)
@@ -568,7 +567,7 @@ def main():
     print("=" * 60)
     print("\n【规则】两边都有不同数字 = 正确，只有一边有 = 错误\n")
 
-    for name, history in [('排列三', data_pl3), ('3D', data_3d)]:
+    for name, history in [('3D', data_3d)]:
         duima_result = analyze_duima_method(history)
         sum_tail_result = analyze_sum_tail_method(history)
         combined_result = analyze_combined_method(history)

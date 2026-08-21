@@ -209,16 +209,14 @@ def backtest_multi_periods(data):
 
 if __name__ == '__main__':
     # 读取数据
-    with open('c:/Users/zhao/WorkBuddy/Claw/data/all_history.json', 'r', encoding='utf-8') as f:
+    with open('data/all_history.json', 'r', encoding='utf-8') as f:
         data = json.load(f)
 
     # 分离并排序
     data_3d = sorted([d for d in data if d['type'] == '3d'], key=lambda x: x['period'], reverse=True)
-    data_pl3 = sorted([d for d in data if d['type'] == 'pl3'], key=lambda x: x['period'], reverse=True)
 
     print(f"\n数据概览:")
     print(f"3D: {len(data_3d)}条, 最新期号 {data_3d[0]['period']}")
-    print(f"排列三: {len(data_pl3)}条, 最新期号 {data_pl3[0]['period']}")
 
     # 3D回测
     print(f"\n{'#'*70}")
@@ -226,10 +224,3 @@ if __name__ == '__main__':
     print(f"{'#'*70}")
     backtest_334(data_3d, 30)
     backtest_multi_periods(data_3d)
-
-    # 排列三回测
-    print(f"\n{'#'*70}")
-    print(f"  排列三 334断组回测")
-    print(f"{'#'*70}")
-    backtest_334(data_pl3, 30)
-    backtest_multi_periods(data_pl3)

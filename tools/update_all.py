@@ -4,7 +4,6 @@
 自动获取最新数据并更新每日推荐
 用于GitHub Actions定时任务
 """
-
 import os
 import sys
 import json
